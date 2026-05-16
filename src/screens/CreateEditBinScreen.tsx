@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as ImagePicker from 'expo-image-picker';
+import * as FileSystem from 'expo-file-system';
 import { decode } from 'base64-arraybuffer';
 import { RootStackParamList } from '../navigation';
 import { supabase } from '../lib/supabase';
@@ -81,22 +82,16 @@ export default function CreateEditBinScreen({ route, navigation }: Props) {
 
   const uploadImage = async (uri: string): Promise<string | null> => {
     try {
-      const response = await fetch(uri);
-      const blob = await response.blob();
-      const reader = new FileReader();
-      return new Promise((resolve) => {
-        reader.onload = async () => {
-          const base64 = (reader.result as string).split(',')[1];
-          const fileName = `${user!.id}/${Date.now()}.jpg`;
-          const { data, error } = await supabase.storage
-            .from('bin-images')
-            .upload(fileName, decode(base64), { contentType: 'image/jpeg' });
-          if (error) { resolve(null); return; }
-          const { data: { publicUrl } } = supabase.storage.from('bin-images').getPublicUrl(data.path);
-          resolve(publicUrl);
-        };
-        reader.readAsDataURL(blob);
+      const base64 = await FileSystem.readAsStringAsync(uri, {
+        encoding: FileSystem.EncodingType.Base64,
       });
+      const fileName = `${user!.id}/${Date.now()}.jpg`;
+      const { data, error } = await supabase.storage
+        .from('bin-images')
+        .upload(fileName, decode(base64), { contentType: 'image/jpeg' });
+      if (error) return null;
+      const { data: { publicUrl } } = supabase.storage.from('bin-images').getPublicUrl(data.path);
+      return publicUrl;
     } catch {
       return null;
     }

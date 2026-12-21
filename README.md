@@ -17,7 +17,7 @@ The earlier prototype, with email sign-in, a QR scanner and photos, is kept at t
 | **Supabase** | Postgres database, Google sign-in and row-level security. |
 
 Every change is written to the phone first. PowerSync uploads it when the phone is online, and Postgres triggers stamp the audit columns and assign bin numbers.
-
+   
 ## Repo layout
 
 ```

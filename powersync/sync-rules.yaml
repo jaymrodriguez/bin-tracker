@@ -1,0 +1,26 @@
+# PowerSync Sync Streams for BinTrack V1.
+# Paste into the PowerSync dashboard (instance -> Sync Streams), Validate, Deploy.
+#
+# Each phone gets every row of each household its user belongs to,
+# soft-deleted rows included, plus the user's own profile.
+# auth.user_id() is the Supabase Auth user id (same as auth.uid() in Postgres).
+# Invites are not synced: the owner manages them online through Supabase.
+
+config:
+  edition: 3
+
+streams:
+  household:
+    auto_subscribe: true
+    queries:
+      # next_bin_number is server-only, so it isn't synced.
+      - SELECT id, name, created_at, created_by, updated_at, updated_by, deleted_at FROM households WHERE id IN (SELECT household_id FROM household_members WHERE user_id = auth.user_id())
+      - SELECT id, household_id, user_id, role, display_name, joined_at FROM household_members WHERE household_id IN (SELECT household_id FROM household_members WHERE user_id = auth.user_id())
+      - SELECT * FROM locations WHERE household_id IN (SELECT household_id FROM household_members WHERE user_id = auth.user_id())
+      - SELECT * FROM categories WHERE household_id IN (SELECT household_id FROM household_members WHERE user_id = auth.user_id())
+      - SELECT * FROM bins WHERE household_id IN (SELECT household_id FROM household_members WHERE user_id = auth.user_id())
+      - SELECT * FROM items WHERE household_id IN (SELECT household_id FROM household_members WHERE user_id = auth.user_id())
+
+  me:
+    auto_subscribe: true
+    query: SELECT * FROM users WHERE id = auth.user_id()

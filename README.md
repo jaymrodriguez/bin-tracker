@@ -1,97 +1,92 @@
-# BinTracker
+# BinTrack
 
-A React Native (Expo) app for tracking storage bins — what's in them, where they are, and scanning QR codes to look them up instantly.
+Find anything in a stack of identical storage bins in under 30 seconds.
 
-## Features
+BinTrack is a family inventory app for opaque storage bins. Each bin has a number, a location (Basement › Shelf B › Top) and a list of what's inside. Search for an item to find its bin and where that bin sits. The app works fully offline, so it works in a basement with no signal.
 
-- **Bin management** — create bins with name, location, description, fill level, weight flag, photo, and item list
-- **QR codes** — each bin gets a unique QR code; tap "Show QR Code" to display it for printing
-- **Scanner** — scan any bin's QR code with your phone camera to open it instantly
-- **Search** — full-text search across bin names, descriptions, and item contents
-- **Locations** — organize bins by room/area (Garage, Attic, Shelf A3, etc.)
-- **Multi-user** — sign up with email; all authenticated users share the same bin database
+**V1 scope:** bins, items, nested locations, categories, item search, Google sign-in, family sharing and offline sync. Photos (V2) and QR labels (V3) come later. The full spec is in [`docs/v1-spec.md`](docs/v1-spec.md).
 
----
+The earlier prototype, with email sign-in, a QR scanner and photos, is kept at the `v0-prototype` tag.
+
+## How it fits together
+
+| Part | What it does |
+| --- | --- |
+| **Expo (React Native)** | The app. Reads and writes a local SQLite database, so it works offline. |
+| **PowerSync** | Keeps the phone's SQLite database in sync with Postgres, in both directions. |
+| **Supabase** | Postgres database, Google sign-in and row-level security. |
+
+Every change is written to the phone first. PowerSync uploads it when the phone is online, and Postgres triggers stamp the audit columns and assign bin numbers.
+   
+## Repo layout
+
+```
+supabase/
+  config.toml                 Supabase CLI config
+  migrations/                 Schema, applied in filename order
+powersync/
+  sync-rules.yaml             Which rows each phone receives
+tests/db/
+  v1_behaviour_test.sql       Behaviour checks for the schema
+  _stub_supabase.sql          Local stand-in for Supabase auth (plain Postgres only)
+docs/
+  v1-spec.md                  V1 product and technical spec
+```
 
 ## Setup
 
-### 1. Create a Supabase project
+You need accounts for Supabase, PowerSync and Google Cloud, all on free tiers. To put the app on family phones through TestFlight, you also need the Apple Developer Program.
 
-1. Go to [supabase.com](https://supabase.com) and create a free project
-2. In the SQL Editor, paste and run the contents of [`supabase/schema.sql`](supabase/schema.sql)
-3. Copy your **Project URL** and **anon public key** from Project Settings → API
+### 1. Supabase
 
-### 2. Configure environment
+1. Create a project at [supabase.com/dashboard](https://supabase.com/dashboard).
+2. Apply the schema from this repo:
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref <project-ref>
+   npx supabase db push --remote
+   ```
+3. Turn on Google sign-in under **Authentication → Sign In / Providers → Google**, using OAuth client IDs from Google Cloud Console (one Web, one iOS).
 
-```bash
-cp .env.example .env
-```
+Free Supabase projects pause after about a week of inactivity. Resume a paused project from the dashboard; no data is lost.
 
-Edit `.env` and fill in your Supabase credentials:
+### 2. PowerSync
 
-```
-EXPO_PUBLIC_SUPABASE_URL=https://your-project-id.supabase.co
-EXPO_PUBLIC_SUPABASE_ANON_KEY=your-anon-key-here
-```
+1. Create a PowerSync Cloud instance and connect it to the Supabase database by following PowerSync's [Supabase guide](https://docs.powersync.com/integration-guides/supabase). The migration already creates the `powersync` publication.
+2. Turn on Supabase authentication for the instance, so phones connect with their Supabase login.
+3. Paste [`powersync/sync-rules.yaml`](powersync/sync-rules.yaml) into the instance's Sync Rules and deploy.
 
-### 3. Install dependencies
-
-```bash
-npm install --legacy-peer-deps
-```
-
-### 4. Run the app
+### 3. App
 
 ```bash
-npx expo start
+cp .env.example .env    # add the Supabase URL, anon key and PowerSync instance URL
+npm install
+npx expo run:ios        # builds a development build
 ```
 
-Then:
-- Press `i` for iOS Simulator
-- Press `a` for Android Emulator
-- Scan the QR code with **Expo Go** on your physical device (recommended for camera features)
+PowerSync's SQLite library is native code, so the app **doesn't run in Expo Go**. Use a development build: `npx expo run:ios` locally, or an EAS build for a physical phone.
 
----
+## Database rules
 
-## Project Structure
+- The phone generates every record ID (UUID), so records can be created offline.
+- The server assigns bin numbers when a new bin first syncs. Numbers are never reused.
+- Each item is in exactly one bin, and every bin has a location.
+- Rows are soft-deleted with `deleted_at`, never removed. Deleting a bin deletes its items too.
+- An offline edit wins over a delete: saving an item into a deleted bin brings the bin back.
+- Each household has one owner. The owner invites family members by email, and an invite is accepted on that person's first Google sign-in.
+- If two people edit the same record, the last change the server receives wins.
 
-```
-bin-tracker/
-├── src/
-│   ├── lib/
-│   │   ├── supabase.ts        # Supabase client
-│   │   └── AuthContext.tsx    # Auth state provider
-│   ├── navigation/
-│   │   └── index.tsx          # Tab + stack navigator
-│   ├── screens/
-│   │   ├── LoginScreen.tsx
-│   │   ├── SignUpScreen.tsx
-│   │   ├── HomeScreen.tsx       # Bin list
-│   │   ├── BinDetailScreen.tsx  # Bin details + QR code
-│   │   ├── CreateEditBinScreen.tsx
-│   │   ├── ScannerScreen.tsx    # QR code scanner
-│   │   ├── SearchScreen.tsx     # Full-text search
-│   │   └── LocationsScreen.tsx  # Location management
-│   └── types/
-│       └── index.ts             # TypeScript types
-├── supabase/
-│   └── schema.sql               # Run this in Supabase SQL editor
-├── App.tsx
-└── app.json
+## Testing the schema
+
+On any Postgres 15+ database (not a Supabase project), run:
+
+```bash
+createdb bintrack_test
+psql -d bintrack_test -v ON_ERROR_STOP=1 \
+  -f tests/db/_stub_supabase.sql \
+  -f supabase/migrations/20261221000000_bintrack_v1.sql \
+  -f supabase/migrations/20261221010000_member_names_for_sync.sql \
+  -f tests/db/v1_behaviour_test.sql
 ```
 
-## Printing QR Codes
-
-1. Open any bin → tap **Show QR Code**
-2. Take a screenshot
-3. Print and attach to the outside of the bin
-
-When you scan the QR code, the app opens directly to that bin's detail page.
-
-## Supabase Auth Setup
-
-To invite team members:
-1. In Supabase → Authentication → Users, you can invite users
-2. Or share the app and have them sign up with their own email
-
-All signed-in users can view and search all bins. Only the bin creator can edit or delete their bins.
+It prints `ALL TESTS PASSED` if every check passes. Never run `_stub_supabase.sql` against Supabase, local or hosted.

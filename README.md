@@ -58,13 +58,30 @@ Free Supabase projects pause after about a week of inactivity. Resume a paused p
 
 ### 3. App
 
+You need a Mac with Xcode and an iOS simulator. PowerSync's SQLite library is native code, so the app **doesn't run in Expo Go**; it runs as a development build.
+
 ```bash
-cp .env.example .env    # add the Supabase URL, anon key and PowerSync instance URL
-npm install
-npx expo run:ios        # builds a development build
+cp .env.example .env        # fill in Supabase, PowerSync and Google client IDs
+npm install --legacy-peer-deps   # installs Expo and the existing packages
+npm run install:v1-deps     # once: adds PowerSync, Google Sign-In and expo-dev-client at versions matching Expo 54
+npm run typecheck
+npm run ios                 # builds the development build and opens the simulator
 ```
 
-PowerSync's SQLite library is native code, so the app **doesn't run in Expo Go**. Use a development build: `npx expo run:ios` locally, or an EAS build for a physical phone.
+Commit the `package.json` and `package-lock.json` changes from `install:v1-deps`. After changing `.env`, rebuild with `npm run ios`: the Google URL scheme is baked into the native build.
+
+### App layout
+
+```
+App.tsx                     Providers: PowerSync, auth, navigation
+app.config.js               Adds the Google Sign-In plugin, using EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID
+src/
+  lib/                      Supabase client, Google sign-in, current household, location tree
+  powersync/                Local schema, upload connector, database
+  components/               UI building blocks and the sync status bar
+  navigation/               Tabs (Bins, Search, Locations, Household) and pushed screens
+  screens/                  One file per screen
+```
 
 ## Database rules
 
@@ -86,6 +103,7 @@ psql -d bintrack_test -v ON_ERROR_STOP=1 \
   -f tests/db/_stub_supabase.sql \
   -f supabase/migrations/20261221000000_bintrack_v1.sql \
   -f supabase/migrations/20261221010000_member_names_for_sync.sql \
+  -f supabase/migrations/20261222000000_grant_api_privileges.sql \
   -f tests/db/v1_behaviour_test.sql
 ```
 

@@ -103,6 +103,7 @@ psql -d bintrack_test -v ON_ERROR_STOP=1 \
   -f tests/db/_stub_supabase.sql \
   -f supabase/migrations/20261221000000_bintrack_v1.sql \
   -f supabase/migrations/20261221010000_member_names_for_sync.sql \
+  -f supabase/migrations/20261222000000_grant_api_privileges.sql \
   -f tests/db/v1_behaviour_test.sql
 ```
 

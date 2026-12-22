@@ -62,6 +62,7 @@ You need a Mac with Xcode and an iOS simulator. PowerSync's SQLite library is na
 
 ```bash
 cp .env.example .env        # fill in Supabase, PowerSync and Google client IDs
+npm install --legacy-peer-deps   # installs Expo and the existing packages
 npm run install:v1-deps     # once: adds PowerSync, Google Sign-In and expo-dev-client at versions matching Expo 54
 npm run typecheck
 npm run ios                 # builds the development build and opens the simulator

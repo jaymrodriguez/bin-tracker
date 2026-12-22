@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import { FlatList, TextInput, View } from 'react-native';
 import { SyncStatusBar } from '../components/SyncStatusBar';
 import { colors, Empty, Row, styles } from '../components/ui';
-import { binLabel, likePattern } from '../lib/format';
+import { binLabel } from '../lib/format';
 import { useHousehold } from '../lib/household';
 import { useLocations } from '../lib/locations';
 import type { RootStackParamList } from '../navigation';
@@ -23,24 +23,29 @@ type Result = {
 
 // Searches the phone's local database, so it works with no signal.
 // A substring match ("chri" finds "Christmas lights") is instant for a household-sized inventory.
+// Typing a bin's name lists everything in that bin.
 export default function SearchScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { householdId } = useHousehold();
   const { pathOf } = useLocations(householdId);
   const [text, setText] = useState('');
   const term = text.trim();
-  const pattern = likePattern(term);
 
+  // instr(lower(...)) is a plain case-insensitive "contains" match: no LIKE wildcards
+  // or escape characters to get wrong. Matches item name, description or the bin's name.
   const { data: results } = useQuery<Result>(
     `SELECT i.id, i.name, i.description, i.quantity,
             b.id AS bin_id, b.bin_number, b.name AS bin_name, b.location_id
        FROM items i JOIN bins b ON b.id = i.bin_id
-      WHERE i.household_id = ? AND ? != ''
+      WHERE i.household_id = ?1
+        AND length(?2) > 0
         AND i.deleted_at IS NULL AND b.deleted_at IS NULL
-        AND (i.name LIKE ? ESCAPE '\\' OR i.description LIKE ? ESCAPE '\\')
+        AND (instr(lower(coalesce(i.name, '')), lower(?2)) > 0
+             OR instr(lower(coalesce(i.description, '')), lower(?2)) > 0
+             OR instr(lower(coalesce(b.name, '')), lower(?2)) > 0)
       ORDER BY i.name COLLATE NOCASE
       LIMIT 100`,
-    [householdId ?? '', term, pattern, pattern],
+    [householdId ?? '', term],
   );
 
   return (
@@ -50,7 +55,7 @@ export default function SearchScreen() {
         <TextInput
           value={text}
           onChangeText={setText}
-          placeholder="Search items, e.g. lights"
+          placeholder="Search items or bin names, e.g. lights"
           placeholderTextColor={colors.muted}
           autoFocus
           autoCorrect={false}

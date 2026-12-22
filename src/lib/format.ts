@@ -15,8 +15,3 @@ export function capitalize(s: string) {
 export function fullnessLabel(fullness: number | null) {
   return fullness ? `${fullness}% full` : 'Empty';
 }
-
-// Escape % and _ so a search for "50%" matches literally in LIKE.
-export function likePattern(text: string) {
-  return `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-}

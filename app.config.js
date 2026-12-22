@@ -10,6 +10,7 @@ module.exports = ({ config }) => {
     ...config,
     plugins: [
       ...(config.plugins ?? []),
+      './plugins/withPodsDeploymentTarget',
       iosUrlScheme
         ? ['@react-native-google-signin/google-signin', { iosUrlScheme }]
         : '@react-native-google-signin/google-signin',

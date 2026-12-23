@@ -8,7 +8,8 @@
     "ios": "expo run:ios",
     "install:v1-deps": "expo install @powersync/react-native @op-engineering/op-sqlite @powersync/react @react-native-google-signin/google-signin expo-dev-client -- --legacy-peer-deps",
     "typecheck": "tsc --noEmit",
-    "install:v3-deps": "expo install expo-print qrcode-generator -- --legacy-peer-deps"
+    "install:v3-deps": "expo install expo-print qrcode-generator -- --legacy-peer-deps",
+    "install:v2-deps": "expo install expo-image-picker expo-file-system base64-arraybuffer -- --legacy-peer-deps"
   },
   "dependencies": {
     "@op-engineering/op-sqlite": "^19.0.8",

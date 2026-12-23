@@ -83,6 +83,33 @@ const items = new Table(
   { indexes: { by_household: ['household_id'], by_bin: ['bin_id'], by_name: ['name'] } },
 );
 
+// Photo metadata (synced). The image file lives in Supabase Storage at storage_path
+// and is cached on the phone. A bin's main photo is the one with the lowest sort_order.
+const photos = new Table(
+  {
+    household_id: column.text,
+    bin_id: column.text,
+    item_id: column.text,
+    storage_path: column.text,
+    sort_order: column.integer,
+    width: column.integer,
+    height: column.integer,
+    ...audit,
+  },
+  { indexes: { by_bin: ['bin_id'], by_item: ['item_id'] } },
+);
+
+// On this phone only: photos taken here whose file hasn't been uploaded yet.
+const photo_uploads = new Table(
+  {
+    storage_path: column.text,
+    local_uri: column.text,
+    attempts: column.integer,
+    last_error: column.text,
+  },
+  { localOnly: true },
+);
+
 export const AppSchema = new Schema({
   users,
   households,
@@ -91,6 +118,8 @@ export const AppSchema = new Schema({
   categories,
   bins,
   items,
+  photos,
+  photo_uploads,
 });
 
 export type Database = (typeof AppSchema)['types'];
@@ -101,3 +130,4 @@ export type LocationRecord = Database['locations'];
 export type CategoryRecord = Database['categories'];
 export type BinRecord = Database['bins'];
 export type ItemRecord = Database['items'];
+export type PhotoRecord = Database['photos'];

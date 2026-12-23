@@ -20,6 +20,7 @@ streams:
       - SELECT * FROM categories WHERE household_id IN (SELECT household_id FROM household_members WHERE user_id = auth.user_id())
       - SELECT * FROM bins WHERE household_id IN (SELECT household_id FROM household_members WHERE user_id = auth.user_id())
       - SELECT * FROM items WHERE household_id IN (SELECT household_id FROM household_members WHERE user_id = auth.user_id())
+      - SELECT * FROM photos WHERE household_id IN (SELECT household_id FROM household_members WHERE user_id = auth.user_id())
 
   me:
     auto_subscribe: true

@@ -1,6 +1,7 @@
 import { GoogleSignin, isSuccessResponse } from '@react-native-google-signin/google-signin';
 import type { Session } from '@supabase/supabase-js';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { clearLocalPhotos, startPhotoSync } from '../photos/photos';
 import { connector, powersync } from '../powersync/db';
 import { env } from './env';
 import { supabase } from './supabase';
@@ -42,6 +43,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!userId || connectedFor.current === userId) return;
     connectedFor.current = userId;
     powersync.connect(connector).catch((e) => console.warn('PowerSync connect failed', e));
+    // Uploads photos taken on this phone and downloads the household's other photos.
+    startPhotoSync();
     // Join any household this email was invited to since the account was created.
     // Fails quietly offline; the sign-up trigger already handles first sign-in.
     supabase.rpc('accept_my_invites').then(({ error }) => {
@@ -61,6 +64,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     // Clears the local database so the next person starts clean.
+    await clearLocalPhotos();
     await powersync.disconnectAndClear();
     connectedFor.current = null;
     try {

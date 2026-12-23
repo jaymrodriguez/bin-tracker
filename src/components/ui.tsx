@@ -259,12 +259,14 @@ export function Row({
   title,
   subtitle,
   onPress,
+  left,
   right,
   indent = 0,
 }: {
   title: string;
   subtitle?: string;
   onPress?: () => void;
+  left?: React.ReactNode;
   right?: React.ReactNode;
   indent?: number;
 }) {
@@ -274,6 +276,7 @@ export function Row({
       disabled={!onPress}
       style={({ pressed }) => [styles.row, { paddingLeft: 16 + indent * 20 }, pressed && onPress && { opacity: 0.6 }]}
     >
+      {left}
       <View style={{ flex: 1 }}>
         <Text style={styles.rowTitle}>{title}</Text>
         {subtitle ? <Text style={styles.rowSubtitle}>{subtitle}</Text> : null}

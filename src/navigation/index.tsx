@@ -1,5 +1,5 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { NavigatorScreenParams } from '@react-navigation/native';
+import { LinkingOptions, NavigatorScreenParams } from '@react-navigation/native';
 import { createNativeStackNavigator, NativeStackScreenProps } from '@react-navigation/native-stack';
 import React from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
@@ -15,6 +15,7 @@ import HouseholdScreen from '../screens/HouseholdScreen';
 import ItemEditScreen from '../screens/ItemEditScreen';
 import LocationsScreen from '../screens/LocationsScreen';
 import LoginScreen from '../screens/LoginScreen';
+import PrintLabelsScreen from '../screens/PrintLabelsScreen';
 import SearchScreen from '../screens/SearchScreen';
 
 export type TabParamList = {
@@ -31,6 +32,20 @@ export type RootStackParamList = {
   BinEdit: { binId?: string };
   ItemEdit: { binId: string; itemId?: string };
   Categories: undefined;
+  PrintLabels: { binIds?: string[] } | undefined;
+};
+
+// bintrack://bin/<id> is what each bin's QR label contains. Scanning it with the
+// iPhone Camera app opens that bin, with the Bins tab underneath for Back.
+export const linking: LinkingOptions<RootStackParamList> = {
+  prefixes: ['bintrack://'],
+  config: {
+    initialRouteName: 'Tabs',
+    screens: {
+      Tabs: { screens: { Bins: 'bins', Search: 'search', Locations: 'locations', Household: 'household' } },
+      BinDetail: 'bin/:binId',
+    },
+  },
 };
 
 export type RootScreenProps<T extends keyof RootStackParamList> = NativeStackScreenProps<RootStackParamList, T>;
@@ -107,6 +122,7 @@ export function RootNavigator() {
       <Stack.Screen name="BinEdit" component={BinEditScreen} options={{ presentation: 'modal' }} />
       <Stack.Screen name="ItemEdit" component={ItemEditScreen} options={{ presentation: 'modal' }} />
       <Stack.Screen name="Categories" component={CategoriesScreen} />
+      <Stack.Screen name="PrintLabels" component={PrintLabelsScreen} options={{ presentation: 'modal' }} />
     </Stack.Navigator>
   );
 }

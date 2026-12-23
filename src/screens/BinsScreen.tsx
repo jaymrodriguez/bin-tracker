@@ -54,7 +54,8 @@ export default function BinsScreen() {
         keyExtractor={(b) => b.id}
         ListHeaderComponent={
           <View style={{ padding: 16, paddingBottom: 4 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginBottom: 8 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
+              <LinkText title="Print labels" onPress={() => navigation.navigate('PrintLabels')} />
               <LinkText title="+ New bin" onPress={() => navigation.navigate('BinEdit', {})} />
             </View>
             <PickerField label="Location" value={locationFilter} options={filterOptions} onChange={setLocationFilter} />

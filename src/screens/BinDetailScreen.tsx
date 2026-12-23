@@ -18,7 +18,7 @@ export default function BinDetailScreen({ route, navigation }: RootScreenProps<'
   const { pathOf } = useLocations(householdId);
   const [movingItems, setMovingItems] = useState(false);
 
-  const { data: binRows } = useQuery<BinRecord>(`SELECT * FROM bins WHERE id = ?`, [binId]);
+  const { data: binRows, isLoading: binLoading } = useQuery<BinRecord>(`SELECT * FROM bins WHERE id = ?`, [binId]);
   const bin = binRows[0];
 
   const { data: items } = useQuery<ItemRow>(
@@ -41,7 +41,10 @@ export default function BinDetailScreen({ route, navigation }: RootScreenProps<'
     });
   }, [navigation, bin, binId]);
 
-  if (!bin) return <Empty text="Loading…" />;
+  if (!bin) {
+    // Opened from a QR label for a bin this phone doesn't have.
+    return <Empty text={binLoading ? 'Loading…' : "This bin isn't in your household, or hasn't synced to this phone yet."} />;
+  }
 
   if (bin.deleted_at) {
     return <Empty text="This bin was deleted." />;
@@ -128,8 +131,17 @@ export default function BinDetailScreen({ route, navigation }: RootScreenProps<'
           />
         ))}
 
-        <View style={{ padding: 16, marginTop: 24 }}>
+        <View style={{ padding: 16, marginTop: 24, gap: 12 }}>
+          <Button
+            title={bin.bin_number != null ? 'Print label' : 'Print label (after this bin syncs)'}
+            variant="secondary"
+            disabled={bin.bin_number == null}
+            onPress={() => navigation.navigate('PrintLabels', { binIds: [binId] })}
+          />
           <Button title="Delete bin" variant="danger" onPress={confirmDelete} />
+          <Text selectable style={{ color: colors.muted, fontSize: 11, textAlign: 'center', marginTop: 8 }}>
+            Bin ID: {binId}
+          </Text>
         </View>
       </ScrollView>
 

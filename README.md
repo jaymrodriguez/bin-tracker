@@ -83,6 +83,16 @@ src/
   screens/                  One file per screen
 ```
 
+## QR labels (V3)
+
+Each bin can get a printed sticker label with its number, name, location and a QR code. The QR code contains `bintrack://bin/<bin id>`; scanning it with the iPhone Camera app opens that bin in BinTrack.
+
+- Print from **Bins → Print labels** (pick bins and the first unused sticker), or **Print label** on a bin.
+- Layout: Avery 5163 / 8163 sheets (4 × 2 in, 10 per sheet), set in `src/lib/labels.ts`. Turn on "Show label outlines" for a plain-paper test print.
+- Test a scan without a camera: `xcrun simctl openurl booted bintrack://bin/<bin id>` (the ID is at the bottom of each bin's screen).
+
+Setup once: `npm run install:v3-deps`, then `npx expo prebuild -p ios --clean` and rebuild, because `expo-print` is native code.
+
 ## Database rules
 
 - The phone generates every record ID (UUID), so records can be created offline.

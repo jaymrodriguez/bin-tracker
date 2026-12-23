@@ -93,6 +93,29 @@ Each bin can get a printed sticker label with its number, name, location and a Q
 
 Setup once: `npm run install:v3-deps`, then `npx expo prebuild -p ios --clean` and rebuild, because `expo-print` is native code.
 
+## Releasing to TestFlight
+
+Builds run in the cloud on EAS Build, using Xcode 26 (`macos-sequoia-15.6-xcode-26.0`, the Expo SDK 54 image). Apps built with the iOS 27 SDK crash at launch on iOS 27 unless they adopt the scene life cycle, which Expo supports from SDK 58. Keep this image until that upgrade.
+
+One-time setup:
+
+```bash
+npm install -g eas-cli
+eas login
+eas init                 # links this repo to your Expo project
+```
+
+Add the five `EXPO_PUBLIC_*` values from `.env` to the project's **production** environment on expo.dev (Project → Environment variables), or with `eas env:create`. The cloud build can't read your local `.env`.
+
+Each release:
+
+```bash
+eas build -p ios --profile production   # build number increases automatically
+eas submit -p ios --latest              # uploads to App Store Connect / TestFlight
+```
+
+Then add the build to the "Family" internal testing group in TestFlight.
+
 ## Database rules
 
 - The phone generates every record ID (UUID), so records can be created offline.

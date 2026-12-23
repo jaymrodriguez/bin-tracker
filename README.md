@@ -83,6 +83,14 @@ src/
   screens/                  One file per screen
 ```
 
+## Photos (V2)
+
+Bins can have several photos; the one with the lowest `sort_order` is the main photo, shown at the top of the bin (including when it's opened from a QR label). Items can have one optional photo.
+
+- Photo metadata is the `photos` table, synced like everything else. Files live in the private Storage bucket `photos` at `<household_id>/<photo_id>.jpg`; only household members can read or write their folder.
+- New photos are saved on the phone first and uploaded in the background when online (`src/photos/photos.ts`). Photos from other phones are downloaded and kept on the phone, so they're viewable offline.
+- Setup once: `npm run install:v2-deps`, then `npx expo prebuild -p ios --clean` (camera and photo library are native). Apply the migration with `npx supabase db push --remote`, and add the `photos` query to the PowerSync Sync Streams (`powersync/sync-rules.yaml`).
+
 ## QR labels (V3)
 
 Each bin can get a printed sticker label with its number, name, location and a QR code. The QR code contains `bintrack://bin/<bin id>`; scanning it with the iPhone Camera app opens that bin in BinTrack.
@@ -132,12 +140,9 @@ On any Postgres 15+ database (not a Supabase project), run:
 
 ```bash
 createdb bintrack_test
-psql -d bintrack_test -v ON_ERROR_STOP=1 \
-  -f tests/db/_stub_supabase.sql \
-  -f supabase/migrations/20261221000000_bintrack_v1.sql \
-  -f supabase/migrations/20261221010000_member_names_for_sync.sql \
-  -f supabase/migrations/20261222000000_grant_api_privileges.sql \
-  -f tests/db/v1_behaviour_test.sql
+psql -d bintrack_test -v ON_ERROR_STOP=1 -f tests/db/_stub_supabase.sql \
+  $(ls supabase/migrations/*.sql | sed 's/^/-f /') \
+  -f tests/db/v1_behaviour_test.sql -f tests/db/v2_photos_test.sql
 ```
 
-It prints `ALL TESTS PASSED` if every check passes. Never run `_stub_supabase.sql` against Supabase, local or hosted.
+It prints `ALL TESTS PASSED` and `ALL PHOTO TESTS PASSED`. Never run `_stub_supabase.sql` against Supabase, local or hosted.

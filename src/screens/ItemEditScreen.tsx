@@ -1,7 +1,9 @@
 import { useQuery } from '@powersync/react';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Alert, Keyboard, ScrollView, View } from 'react-native';
+import { Alert, Image, Keyboard, ScrollView, Text, View } from 'react-native';
+import { choosePhoto, PhotoImage } from '../components/Photos';
 import { Button, Field, LinkText, PickerField, styles } from '../components/ui';
+import { addPhoto, deletePhoto, PickedPhoto } from '../photos/photos';
 import { binLabel } from '../lib/format';
 import { useHousehold } from '../lib/household';
 import { useLocations } from '../lib/locations';
@@ -24,6 +26,9 @@ export default function ItemEditScreen({ route, navigation }: RootScreenProps<'I
   const [categoryId, setCategoryId] = useState<string>(NO_CATEGORY);
   const [binId, setBinId] = useState(route.params.binId);
   const [saving, setSaving] = useState(false);
+  // Photo changes are applied when the item is saved.
+  const [pickedPhoto, setPickedPhoto] = useState<PickedPhoto | null>(null);
+  const [removePhoto, setRemovePhoto] = useState(false);
   // The header's Save button calls the latest save() without rebuilding the header on every keystroke.
   const saveRef = useRef<() => void>(() => {});
 
@@ -31,6 +36,11 @@ export default function ItemEditScreen({ route, navigation }: RootScreenProps<'I
     `SELECT * FROM categories WHERE household_id = ? AND deleted_at IS NULL ORDER BY name COLLATE NOCASE`,
     [householdId ?? ''],
   );
+  const { data: itemPhotos } = useQuery<{ id: string }>(
+    `SELECT id FROM photos WHERE item_id = ? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 1`,
+    [itemId ?? ''],
+  );
+  const existingPhotoId = itemPhotos[0]?.id ?? null;
   const { data: bins } = useQuery<BinRecord>(
     `SELECT * FROM bins WHERE household_id = ? AND deleted_at IS NULL ORDER BY bin_number`,
     [householdId ?? ''],
@@ -71,11 +81,12 @@ export default function ItemEditScreen({ route, navigation }: RootScreenProps<'I
     setSaving(true);
     try {
       const now = nowIso();
+      const id = itemId ?? (await newId());
       if (isNew) {
         await powersync.execute(
           `INSERT INTO items (id, household_id, bin_id, name, description, quantity, category_id, created_at, updated_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [await newId(), householdId, binId, name.trim(), description.trim() || null, qty, category, now, now],
+          [id, householdId, binId, name.trim(), description.trim() || null, qty, category, now, now],
         );
       } else {
         await powersync.execute(
@@ -83,6 +94,9 @@ export default function ItemEditScreen({ route, navigation }: RootScreenProps<'I
           [binId, name.trim(), description.trim() || null, qty, category, now, itemId],
         );
       }
+      // An item has at most one photo: a new one replaces the old.
+      if (existingPhotoId && (removePhoto || pickedPhoto)) await deletePhoto(existingPhotoId);
+      if (pickedPhoto) await addPhoto(householdId, { itemId: id }, pickedPhoto);
       navigation.goBack();
     } catch (e) {
       Alert.alert("Couldn't save", e instanceof Error ? e.message : String(e));
@@ -128,6 +142,38 @@ export default function ItemEditScreen({ route, navigation }: RootScreenProps<'I
         onChange={setCategoryId}
         options={[{ id: NO_CATEGORY, label: 'No category' }, ...categories.map((c) => ({ id: c.id, label: c.name ?? '' }))]}
       />
+      <View style={styles.field}>
+        <Text style={styles.label}>Photo (optional)</Text>
+        {pickedPhoto ? (
+          <Image source={{ uri: pickedPhoto.uri }} style={{ width: '100%', height: 200, borderRadius: 10, marginBottom: 8 }} />
+        ) : existingPhotoId && !removePhoto ? (
+          <PhotoImage photoId={existingPhotoId} style={{ width: '100%', height: 200, borderRadius: 10, marginBottom: 8 }} />
+        ) : null}
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Button
+            title={pickedPhoto || (existingPhotoId && !removePhoto) ? 'Replace photo' : 'Add photo'}
+            variant="secondary"
+            style={{ flex: 1 }}
+            onPress={() =>
+              choosePhoto('Photo of this item', (picked) => {
+                setPickedPhoto(picked);
+                setRemovePhoto(false);
+              })
+            }
+          />
+          {pickedPhoto || (existingPhotoId && !removePhoto) ? (
+            <Button
+              title="Remove"
+              variant="secondary"
+              style={{ flex: 1 }}
+              onPress={() => {
+                setPickedPhoto(null);
+                setRemovePhoto(true);
+              }}
+            />
+          ) : null}
+        </View>
+      </View>
       {!isNew ? (
         <PickerField
           label="Bin"

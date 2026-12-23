@@ -1,6 +1,7 @@
 import { useStatus } from '@powersync/react';
 import React, { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { pendingPhotoUploads } from '../photos/photos';
 import { powersync } from '../powersync/db';
 import { clearUploadError, getUploadError, subscribeUploadErrors, UploadError } from '../powersync/uploadErrors';
 import { colors } from './ui';
@@ -8,12 +9,17 @@ import { colors } from './ui';
 // How many local changes are still waiting to upload. Polled, since the queue is internal.
 function usePendingUploads() {
   const [count, setCount] = useState(0);
+  const [photoCount, setPhotoCount] = useState(0);
   useEffect(() => {
     let alive = true;
     const tick = async () => {
       try {
         const stats = await powersync.getUploadQueueStats();
-        if (alive) setCount(stats.count);
+        const photos = await pendingPhotoUploads();
+        if (alive) {
+          setCount(stats.count);
+          setPhotoCount(photos);
+        }
       } catch {
         // Database not ready yet.
       }
@@ -25,14 +31,19 @@ function usePendingUploads() {
       clearInterval(timer);
     };
   }, []);
-  return count;
+  return { count, photoCount };
 }
 
-export { usePendingUploads as usePendingUploadCount };
+// Changes plus photos waiting to upload (used to warn before signing out).
+export function usePendingUploadCount() {
+  const { count, photoCount } = usePendingUploads();
+  return count + photoCount;
+}
 
 export function SyncStatusBar() {
   const status = useStatus();
-  const pending = usePendingUploads();
+  const { count: pending, photoCount } = usePendingUploads();
+  const photoNote = photoCount > 0 ? ` · ${photoCount} photo${photoCount === 1 ? '' : 's'} to upload` : '';
   const [error, setError] = useState<UploadError | null>(getUploadError());
   useEffect(() => subscribeUploadErrors(setError), []);
 
@@ -40,11 +51,13 @@ export function SyncStatusBar() {
   let bg: string = '#DCFCE7';
   let fg: string = '#166534';
   if (!status.connected) {
-    text = pending > 0 ? `Offline · ${pending} change${pending === 1 ? '' : 's'} waiting to sync` : 'Offline · changes save on this phone';
+    text =
+      (pending > 0 ? `Offline · ${pending} change${pending === 1 ? '' : 's'} waiting to sync` : 'Offline · changes save on this phone') +
+      photoNote;
     bg = colors.warnBg;
     fg = colors.warnText;
-  } else if (pending > 0 || status.dataFlowStatus.uploading) {
-    text = pending > 0 ? `Syncing ${pending} change${pending === 1 ? '' : 's'}…` : 'Syncing…';
+  } else if (pending > 0 || photoCount > 0 || status.dataFlowStatus.uploading) {
+    text = (pending > 0 ? `Syncing ${pending} change${pending === 1 ? '' : 's'}…` : 'Syncing…') + photoNote;
     bg = '#DBEAFE';
     fg = '#1E40AF';
   } else if (!status.hasSynced) {

@@ -30,7 +30,15 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "plugins": [],
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "BinTrack uses your photos so you can show what's inside each bin.",
+          "cameraPermission": "BinTrack uses the camera to take photos of what's inside each bin."
+        }
+      ]
+    ],
     "scheme": "bintrack",
     "extra": {
       "eas": {

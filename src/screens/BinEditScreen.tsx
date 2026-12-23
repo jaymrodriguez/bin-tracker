@@ -1,5 +1,5 @@
-import React, { useEffect, useLayoutEffect, useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Alert, Keyboard, ScrollView, Text, View } from 'react-native';
 import { Button, colors, Field, LinkText, PickerField, Segmented, styles } from '../components/ui';
 import { FULLNESS, Weight, WEIGHTS, capitalize } from '../lib/format';
 import { useHousehold } from '../lib/household';
@@ -23,6 +23,8 @@ export default function BinEditScreen({ route, navigation }: RootScreenProps<'Bi
   const [weight, setWeight] = useState<Weight | typeof NO_WEIGHT>(NO_WEIGHT);
   const [fullness, setFullness] = useState<number>(0);
   const [saving, setSaving] = useState(false);
+  // The header's Save button calls the latest save() without rebuilding the header on every keystroke.
+  const saveRef = useRef<() => void>(() => {});
 
   // Load the bin once when editing; later sync changes don't overwrite what the user is typing.
   useEffect(() => {
@@ -43,10 +45,13 @@ export default function BinEditScreen({ route, navigation }: RootScreenProps<'Bi
     navigation.setOptions({
       title: isNew ? 'New bin' : 'Edit bin',
       headerLeft: () => <LinkText title="Cancel" onPress={() => navigation.goBack()} />,
+      // Always reachable, even with the keyboard up.
+      headerRight: () => <LinkText title="Save" onPress={() => saveRef.current()} />,
     });
   }, [navigation, isNew]);
 
   const save = async () => {
+    Keyboard.dismiss();
     if (!householdId) return;
     if (!locationId) {
       Alert.alert('Choose a location', 'Every bin needs a location so you can find it.');
@@ -78,6 +83,10 @@ export default function BinEditScreen({ route, navigation }: RootScreenProps<'Bi
     }
   };
 
+  saveRef.current = () => {
+    if (!saving) save();
+  };
+
   if (!loaded) return null;
 
   if (locations.length === 0) {
@@ -95,7 +104,13 @@ export default function BinEditScreen({ route, navigation }: RootScreenProps<'Bi
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      automaticallyAdjustKeyboardInsets
+    >
       <PickerField
         label="Location (required)"
         value={locationId}

@@ -96,6 +96,7 @@ export default function SearchScreen() {
         sections={sections}
         keyExtractor={(e) => (e.kind === 'bin' ? `bin-${e.bin.id}` : `item-${e.item.id}`)}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         stickySectionHeadersEnabled={false}
         renderSectionHeader={({ section }) => <SectionHeader title={section.title} />}
         ListEmptyComponent={term ? <Empty text={`Nothing matches "${term}".`} /> : null}

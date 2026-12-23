@@ -116,7 +116,7 @@ export function RootNavigator() {
   if (!householdId) return <WaitingForHousehold />;
 
   return (
-    <Stack.Navigator>
+    <Stack.Navigator screenOptions={{ headerBackTitle: 'Back' }}>
       <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
       <Stack.Screen name="BinDetail" component={BinDetailScreen} options={{ title: 'Bin' }} />
       <Stack.Screen name="BinEdit" component={BinEditScreen} options={{ presentation: 'modal' }} />

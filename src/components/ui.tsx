@@ -85,6 +85,9 @@ export function Field({
         multiline={multiline}
         keyboardType={keyboardType}
         autoFocus={autoFocus}
+        // Single-line fields close the keyboard on Return.
+        returnKeyType={multiline ? 'default' : 'done'}
+        submitBehavior={multiline ? 'newline' : 'blurAndSubmit'}
         style={[styles.input, multiline && { minHeight: 80, textAlignVertical: 'top' }]}
       />
     </View>

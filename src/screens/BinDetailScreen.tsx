@@ -34,12 +34,15 @@ export default function BinDetailScreen({ route, navigation }: RootScreenProps<'
     [householdId ?? '', binId],
   );
 
+  // Depend only on the title text: rebuilding the header on every sync update
+  // could swallow taps on the back button.
+  const title = bin ? binLabel(bin) : 'Bin';
   useLayoutEffect(() => {
     navigation.setOptions({
-      title: bin ? binLabel(bin) : 'Bin',
+      title,
       headerRight: () => <LinkText title="Edit" onPress={() => navigation.navigate('BinEdit', { binId })} />,
     });
-  }, [navigation, bin, binId]);
+  }, [navigation, title, binId]);
 
   if (!bin) {
     // Opened from a QR label for a bin this phone doesn't have.

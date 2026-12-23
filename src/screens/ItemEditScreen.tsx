@@ -1,6 +1,6 @@
 import { useQuery } from '@powersync/react';
-import React, { useEffect, useLayoutEffect, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Alert, Keyboard, ScrollView, View } from 'react-native';
 import { Button, Field, LinkText, PickerField, styles } from '../components/ui';
 import { binLabel } from '../lib/format';
 import { useHousehold } from '../lib/household';
@@ -24,6 +24,8 @@ export default function ItemEditScreen({ route, navigation }: RootScreenProps<'I
   const [categoryId, setCategoryId] = useState<string>(NO_CATEGORY);
   const [binId, setBinId] = useState(route.params.binId);
   const [saving, setSaving] = useState(false);
+  // The header's Save button calls the latest save() without rebuilding the header on every keystroke.
+  const saveRef = useRef<() => void>(() => {});
 
   const { data: categories } = useQuery<CategoryRecord>(
     `SELECT * FROM categories WHERE household_id = ? AND deleted_at IS NULL ORDER BY name COLLATE NOCASE`,
@@ -52,10 +54,13 @@ export default function ItemEditScreen({ route, navigation }: RootScreenProps<'I
     navigation.setOptions({
       title: isNew ? 'Add item' : 'Edit item',
       headerLeft: () => <LinkText title="Cancel" onPress={() => navigation.goBack()} />,
+      // Always reachable, even with the keyboard up.
+      headerRight: () => <LinkText title="Save" onPress={() => saveRef.current()} />,
     });
   }, [navigation, isNew]);
 
   const save = async () => {
+    Keyboard.dismiss();
     if (!householdId) return;
     if (!name.trim()) {
       Alert.alert('Name the item', 'An item needs a name so you can search for it.');
@@ -100,10 +105,20 @@ export default function ItemEditScreen({ route, navigation }: RootScreenProps<'I
     ]);
   };
 
+  saveRef.current = () => {
+    if (!saving) save();
+  };
+
   if (!loaded) return null;
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      automaticallyAdjustKeyboardInsets
+    >
       <Field label="Name" value={name} onChangeText={setName} placeholder="e.g. Christmas lights" autoFocus={isNew} />
       <Field label="Description" value={description} onChangeText={setDescription} multiline />
       <Field label="Quantity" value={quantity} onChangeText={setQuantity} keyboardType="number-pad" />

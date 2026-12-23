@@ -31,6 +31,12 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [],
-    "scheme": "bintrack"
+    "scheme": "bintrack",
+    "extra": {
+      "eas": {
+        "projectId": "f7159188-6b17-4ee8-835c-d1fa3914a24d"
+      }
+    },
+    "owner": "jaymrodriguez"
   }
 }

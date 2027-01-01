@@ -1,6 +1,6 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Keyboard, ScrollView, Text, View } from 'react-native';
-import { Button, colors, Field, LinkText, PickerField, Segmented, styles } from '../components/ui';
+import { Button, colors, Field, LinkText, PickerField, ScreenHeader, Segmented, styles } from '../components/ui';
 import { FULLNESS, Weight, WEIGHTS, capitalize } from '../lib/format';
 import { useHousehold } from '../lib/household';
 import { useLocations } from '../lib/locations';
@@ -41,14 +41,7 @@ export default function BinEditScreen({ route, navigation }: RootScreenProps<'Bi
     });
   }, [binId]);
 
-  useLayoutEffect(() => {
-    navigation.setOptions({
-      title: isNew ? 'New bin' : 'Edit bin',
-      headerLeft: () => <LinkText title="Cancel" onPress={() => navigation.goBack()} />,
-      // Always reachable, even with the keyboard up.
-      headerRight: () => <LinkText title="Save" onPress={() => saveRef.current()} />,
-    });
-  }, [navigation, isNew]);
+
 
   const save = async () => {
     Keyboard.dismiss();
@@ -69,7 +62,9 @@ export default function BinEditScreen({ route, navigation }: RootScreenProps<'Bi
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [id, householdId, ...values, now, now],
         );
-        navigation.replace('BinDetail', { binId: id });
+        // Close this sheet, then open the new bin as a normal screen.
+        navigation.goBack();
+        navigation.navigate('BinDetail', { binId: id });
       } else {
         await powersync.execute(
           `UPDATE bins SET name = ?, notes = ?, location_id = ?, weight = ?, fullness = ?, updated_at = ? WHERE id = ?`,
@@ -87,11 +82,23 @@ export default function BinEditScreen({ route, navigation }: RootScreenProps<'Bi
     if (!saving) save();
   };
 
+  const header = (
+    <ScreenHeader
+      sheet
+      title={isNew ? 'New bin' : 'Edit bin'}
+      left={<LinkText title="Cancel" onPress={() => navigation.goBack()} />}
+      // Always reachable, even with the keyboard up.
+      right={<LinkText title="Save" onPress={() => saveRef.current()} />}
+    />
+  );
+
   if (!loaded) return null;
 
   if (locations.length === 0) {
     return (
-      <View style={[styles.screen, { padding: 24, justifyContent: 'center' }]}>
+      <View style={styles.screen}>
+        {header}
+        <View style={{ flex: 1, padding: 24, justifyContent: 'center' }}>
         <Text style={{ fontSize: 16, color: colors.text, textAlign: 'center', marginBottom: 16 }}>
           Every bin needs a location. Add one first, such as "Basement".
         </Text>
@@ -99,11 +106,14 @@ export default function BinEditScreen({ route, navigation }: RootScreenProps<'Bi
           title="Go to Locations"
           onPress={() => navigation.navigate('Tabs', { screen: 'Locations' })}
         />
+        </View>
       </View>
     );
   }
 
   return (
+    <View style={styles.screen}>
+    {header}
     <ScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
@@ -138,5 +148,6 @@ export default function BinEditScreen({ route, navigation }: RootScreenProps<'Bi
       ) : null}
       <Button title={saving ? 'Saving…' : 'Save'} onPress={save} disabled={saving} />
     </ScrollView>
+    </View>
   );
 }

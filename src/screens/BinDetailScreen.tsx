@@ -1,9 +1,9 @@
 import { useQuery } from '@powersync/react';
-import React, { useLayoutEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Alert, Dimensions, Pressable, ScrollView, Text, View } from 'react-native';
 import { choosePhoto, PhotoImage, PhotoViewer } from '../components/Photos';
 import { SyncStatusBar } from '../components/SyncStatusBar';
-import { Button, colors, Empty, LinkText, PickerModal, Row, SectionHeader, styles } from '../components/ui';
+import { Button, colors, Empty, LinkText, PickerModal, Row, ScreenHeader, SectionHeader, styles } from '../components/ui';
 import { binLabel, capitalize, fullnessLabel } from '../lib/format';
 import { useHousehold } from '../lib/household';
 import { useLocations } from '../lib/locations';
@@ -47,23 +47,33 @@ export default function BinDetailScreen({ route, navigation }: RootScreenProps<'
   );
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
 
-  // Depend only on the title text: rebuilding the header on every sync update
-  // could swallow taps on the back button.
   const title = bin ? binLabel(bin) : 'Bin';
-  useLayoutEffect(() => {
-    navigation.setOptions({
-      title,
-      headerRight: () => <LinkText title="Edit" onPress={() => navigation.navigate('BinEdit', { binId })} />,
-    });
-  }, [navigation, title, binId]);
+  const goBack = () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Tabs'));
+  const header = (
+    <ScreenHeader
+      title={title}
+      left={<LinkText title="‹ Back" onPress={goBack} />}
+      right={bin && !bin.deleted_at ? <LinkText title="Edit" onPress={() => navigation.navigate('BinEdit', { binId })} /> : undefined}
+    />
+  );
 
   if (!bin) {
     // Opened from a QR label for a bin this phone doesn't have.
-    return <Empty text={binLoading ? 'Loading…' : "This bin isn't in your household, or hasn't synced to this phone yet."} />;
+    return (
+      <View style={styles.screen}>
+        {header}
+        <Empty text={binLoading ? 'Loading…' : "This bin isn't in your household, or hasn't synced to this phone yet."} />
+      </View>
+    );
   }
 
   if (bin.deleted_at) {
-    return <Empty text="This bin was deleted." />;
+    return (
+      <View style={styles.screen}>
+        {header}
+        <Empty text="This bin was deleted." />
+      </View>
+    );
   }
 
   const deleteBin = async (alsoItems: boolean) => {
@@ -148,6 +158,7 @@ export default function BinDetailScreen({ route, navigation }: RootScreenProps<'
 
   return (
     <View style={styles.screen}>
+      {header}
       <SyncStatusBar />
       <ScrollView>
         {photos.length ? (

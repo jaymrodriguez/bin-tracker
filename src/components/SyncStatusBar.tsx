@@ -1,7 +1,7 @@
 import { useStatus } from '@powersync/react';
 import React, { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { pendingPhotoUploads } from '../photos/photos';
+import { pendingPhotoUploads, photoUploadProblem } from '../photos/photos';
 import { powersync } from '../powersync/db';
 import { clearUploadError, getUploadError, subscribeUploadErrors, UploadError } from '../powersync/uploadErrors';
 import { colors } from './ui';
@@ -10,15 +10,18 @@ import { colors } from './ui';
 function usePendingUploads() {
   const [count, setCount] = useState(0);
   const [photoCount, setPhotoCount] = useState(0);
+  const [photoProblem, setPhotoProblem] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
     const tick = async () => {
       try {
         const stats = await powersync.getUploadQueueStats();
         const photos = await pendingPhotoUploads();
+        const problem = photos > 0 ? await photoUploadProblem() : null;
         if (alive) {
           setCount(stats.count);
           setPhotoCount(photos);
+          setPhotoProblem(problem);
         }
       } catch {
         // Database not ready yet.
@@ -31,7 +34,7 @@ function usePendingUploads() {
       clearInterval(timer);
     };
   }, []);
-  return { count, photoCount };
+  return { count, photoCount, photoProblem };
 }
 
 // Changes plus photos waiting to upload (used to warn before signing out).
@@ -42,7 +45,7 @@ export function usePendingUploadCount() {
 
 export function SyncStatusBar() {
   const status = useStatus();
-  const { count: pending, photoCount } = usePendingUploads();
+  const { count: pending, photoCount, photoProblem } = usePendingUploads();
   const photoNote = photoCount > 0 ? ` · ${photoCount} photo${photoCount === 1 ? '' : 's'} to upload` : '';
   const [error, setError] = useState<UploadError | null>(getUploadError());
   useEffect(() => subscribeUploadErrors(setError), []);
@@ -73,6 +76,14 @@ export function SyncStatusBar() {
       <View style={{ backgroundColor: bg, paddingVertical: 6, paddingHorizontal: 16 }}>
         <Text style={{ color: fg, fontSize: 13, fontWeight: '600' }}>{text}</Text>
       </View>
+      {photoProblem && status.connected ? (
+        <View style={{ backgroundColor: colors.errorBg, padding: 12 }}>
+          <Text style={{ color: colors.danger, fontWeight: '600' }}>Photos aren't uploading</Text>
+          <Text style={{ color: colors.danger, fontSize: 13, marginTop: 2 }}>
+            {photoProblem}. They're saved on this phone and will keep retrying.
+          </Text>
+        </View>
+      ) : null}
       {error ? (
         <Pressable onPress={clearUploadError} style={{ backgroundColor: colors.errorBg, padding: 12 }}>
           <Text style={{ color: colors.danger, fontWeight: '600' }}>A change couldn't be saved</Text>

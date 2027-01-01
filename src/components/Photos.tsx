@@ -60,13 +60,21 @@ export function PhotoImage({
 }
 
 // Asks "Take photo" or "Choose from library", then returns the picked photo.
-export function choosePhoto(title: string, onPicked: (photo: PickedPhoto) => void) {
+export function choosePhoto(title: string, onPicked: (photo: PickedPhoto) => void | Promise<void>) {
   const run = async (source: 'camera' | 'library') => {
+    let picked: PickedPhoto | null;
     try {
-      const picked = await pickPhoto(source);
-      if (picked) onPicked(picked);
+      picked = await pickPhoto(source);
     } catch (e) {
       Alert.alert("Couldn't get the photo", e instanceof Error ? e.message : String(e));
+      return;
+    }
+    if (!picked) return;
+    try {
+      // Saving can fail too (e.g. storage full); show it instead of failing silently.
+      await onPicked(picked);
+    } catch (e) {
+      Alert.alert("Couldn't save the photo", e instanceof Error ? e.message : String(e));
     }
   };
   if (Platform.OS === 'ios') {

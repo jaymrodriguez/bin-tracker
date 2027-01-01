@@ -237,6 +237,14 @@ export async function clearLocalPhotos() {
   notify();
 }
 
+// The latest upload error, once a photo has failed several times (shown in the sync bar).
+export async function photoUploadProblem(): Promise<string | null> {
+  const row = await powersync.getOptional<{ last_error: string | null }>(
+    `SELECT last_error FROM photo_uploads WHERE attempts >= 3 AND last_error IS NOT NULL ORDER BY attempts DESC LIMIT 1`,
+  );
+  return row?.last_error ?? null;
+}
+
 export async function pendingPhotoUploads() {
   const row = await powersync.get<{ n: number }>(`SELECT count(*) AS n FROM photo_uploads`);
   return row.n;

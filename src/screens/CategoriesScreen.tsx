@@ -1,7 +1,7 @@
 import { useQuery } from '@powersync/react';
-import React, { useLayoutEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Alert, FlatList, View } from 'react-native';
-import { Empty, LinkText, PromptModal, Row, styles } from '../components/ui';
+import { Empty, LinkText, PromptModal, Row, ScreenHeader, styles } from '../components/ui';
 import { useHousehold } from '../lib/household';
 import type { RootScreenProps } from '../navigation';
 import { newId, nowIso, powersync } from '../powersync/db';
@@ -18,12 +18,7 @@ export default function CategoriesScreen({ navigation }: RootScreenProps<'Catego
     [householdId ?? ''],
   );
 
-  useLayoutEffect(() => {
-    navigation.setOptions({
-      title: 'Categories',
-      headerRight: () => <LinkText title="+ Add" onPress={() => setPrompt({ id: null, current: '' })} />,
-    });
-  }, [navigation]);
+
 
   const save = async (id: string | null, name: string) => {
     const now = nowIso();
@@ -61,6 +56,11 @@ export default function CategoriesScreen({ navigation }: RootScreenProps<'Catego
 
   return (
     <View style={styles.screen}>
+      <ScreenHeader
+        title="Categories"
+        left={<LinkText title="‹ Back" onPress={() => navigation.goBack()} />}
+        right={<LinkText title="+ Add" onPress={() => setPrompt({ id: null, current: '' })} />}
+      />
       <FlatList
         data={categories}
         keyExtractor={(c) => c.id}

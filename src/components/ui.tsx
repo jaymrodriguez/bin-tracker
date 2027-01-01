@@ -10,7 +10,7 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export const colors = {
   primary: '#2563EB',
@@ -179,6 +179,7 @@ export function PickerModal({
 }) {
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+      <SafeAreaProvider>
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
         <View style={styles.modalHeader}>
           <Text style={styles.modalTitle}>{title}</Text>
@@ -197,6 +198,7 @@ export function PickerModal({
           )}
         />
       </SafeAreaView>
+      </SafeAreaProvider>
     </Modal>
   );
 }
@@ -252,6 +254,41 @@ export function PromptModal({
         </View>
       </View>
     </Modal>
+  );
+}
+
+// The app draws its own header on pushed and sheet screens instead of using the native
+// one: on iOS the native header's buttons stopped responding after a screen was opened
+// a second time. `sheet` screens sit below the status bar already, so skip the top inset.
+export function ScreenHeader({
+  title,
+  left,
+  right,
+  sheet,
+}: {
+  title: string;
+  left?: React.ReactNode;
+  right?: React.ReactNode;
+  sheet?: boolean;
+}) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      style={{
+        paddingTop: sheet ? 0 : insets.top,
+        backgroundColor: colors.card,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: colors.border,
+      }}
+    >
+      <View style={{ height: 50, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16 }}>
+        <View style={{ width: 96, alignItems: 'flex-start' }}>{left}</View>
+        <Text numberOfLines={1} style={{ flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '600', color: colors.text }}>
+          {title}
+        </Text>
+        <View style={{ width: 96, alignItems: 'flex-end' }}>{right}</View>
+      </View>
+    </View>
   );
 }
 

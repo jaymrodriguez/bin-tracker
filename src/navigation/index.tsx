@@ -118,11 +118,11 @@ export function RootNavigator() {
   return (
     <Stack.Navigator screenOptions={{ headerBackTitle: 'Back' }}>
       <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
-      <Stack.Screen name="BinDetail" component={BinDetailScreen} options={{ title: 'Bin' }} />
-      <Stack.Screen name="BinEdit" component={BinEditScreen} options={{ presentation: 'modal' }} />
-      <Stack.Screen name="ItemEdit" component={ItemEditScreen} options={{ presentation: 'modal' }} />
-      <Stack.Screen name="Categories" component={CategoriesScreen} />
-      <Stack.Screen name="PrintLabels" component={PrintLabelsScreen} options={{ presentation: 'modal' }} />
+      <Stack.Screen name="BinDetail" component={BinDetailScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="BinEdit" component={BinEditScreen} options={{ headerShown: false, presentation: 'modal' }} />
+      <Stack.Screen name="ItemEdit" component={ItemEditScreen} options={{ headerShown: false, presentation: 'modal' }} />
+      <Stack.Screen name="Categories" component={CategoriesScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="PrintLabels" component={PrintLabelsScreen} options={{ headerShown: false, presentation: 'modal' }} />
     </Stack.Navigator>
   );
 }

@@ -1,8 +1,8 @@
 import { useQuery } from '@powersync/react';
 import * as Print from 'expo-print';
-import React, { useLayoutEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Alert, FlatList, Pressable, Switch, Text, View } from 'react-native';
-import { Button, colors, Empty, LinkText, Row, SectionHeader, styles } from '../components/ui';
+import { Button, colors, Empty, LinkText, Row, ScreenHeader, SectionHeader, styles } from '../components/ui';
 import { binLabel } from '../lib/format';
 import { useHousehold } from '../lib/household';
 import { LABELS_PER_SHEET, labelSheetsHtml, SHEET } from '../lib/labels';
@@ -28,20 +28,7 @@ export default function PrintLabelsScreen({ route, navigation }: RootScreenProps
   const numbered = useMemo(() => bins.filter((b) => b.bin_number != null), [bins]);
   const unsyncedCount = bins.length - numbered.length;
 
-  useLayoutEffect(() => {
-    navigation.setOptions({
-      title: 'Print labels',
-      headerLeft: () => <LinkText title="Close" onPress={() => navigation.goBack()} />,
-      headerRight: () => (
-        <LinkText
-          title={selected.size === numbered.length && numbered.length > 0 ? 'Select none' : 'Select all'}
-          onPress={() =>
-            setSelected(selected.size === numbered.length ? new Set() : new Set(numbered.map((b) => b.id)))
-          }
-        />
-      ),
-    });
-  }, [navigation, selected, numbered]);
+
 
   const toggle = (id: string) => {
     const next = new Set(selected);
@@ -74,8 +61,21 @@ export default function PrintLabelsScreen({ route, navigation }: RootScreenProps
 
   const sheets = Math.ceil((start - 1 + selected.size) / LABELS_PER_SHEET) || 1;
 
+  const allSelected = selected.size === numbered.length && numbered.length > 0;
+
   return (
     <View style={styles.screen}>
+      <ScreenHeader
+        sheet
+        title="Print labels"
+        left={<LinkText title="Close" onPress={() => navigation.goBack()} />}
+        right={
+          <LinkText
+            title={allSelected ? 'Select none' : 'Select all'}
+            onPress={() => setSelected(allSelected ? new Set() : new Set(numbered.map((b) => b.id)))}
+          />
+        }
+      />
       <FlatList
         data={numbered}
         keyExtractor={(b) => b.id}

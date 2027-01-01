@@ -1,8 +1,8 @@
 import { useQuery } from '@powersync/react';
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Image, Keyboard, ScrollView, Text, View } from 'react-native';
 import { choosePhoto, PhotoImage } from '../components/Photos';
-import { Button, Field, LinkText, PickerField, styles } from '../components/ui';
+import { Button, Field, LinkText, PickerField, ScreenHeader, styles } from '../components/ui';
 import { addPhoto, deletePhoto, PickedPhoto } from '../photos/photos';
 import { binLabel } from '../lib/format';
 import { useHousehold } from '../lib/household';
@@ -60,14 +60,7 @@ export default function ItemEditScreen({ route, navigation }: RootScreenProps<'I
     });
   }, [itemId]);
 
-  useLayoutEffect(() => {
-    navigation.setOptions({
-      title: isNew ? 'Add item' : 'Edit item',
-      headerLeft: () => <LinkText title="Cancel" onPress={() => navigation.goBack()} />,
-      // Always reachable, even with the keyboard up.
-      headerRight: () => <LinkText title="Save" onPress={() => saveRef.current()} />,
-    });
-  }, [navigation, isNew]);
+
 
   const save = async () => {
     Keyboard.dismiss();
@@ -126,6 +119,14 @@ export default function ItemEditScreen({ route, navigation }: RootScreenProps<'I
   if (!loaded) return null;
 
   return (
+    <View style={styles.screen}>
+    <ScreenHeader
+      sheet
+      title={isNew ? 'Add item' : 'Edit item'}
+      left={<LinkText title="Cancel" onPress={() => navigation.goBack()} />}
+      // Always reachable, even with the keyboard up.
+      right={<LinkText title="Save" onPress={() => saveRef.current()} />}
+    />
     <ScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
@@ -189,5 +190,6 @@ export default function ItemEditScreen({ route, navigation }: RootScreenProps<'I
         </View>
       ) : null}
     </ScrollView>
+    </View>
   );
 }

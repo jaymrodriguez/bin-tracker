@@ -14,7 +14,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getPhotoFilesVersion, localPhotoUri, PickedPhoto, pickPhoto, runPhotoSync, subscribePhotoFiles } from '../photos/photos';
 import { colors } from './ui';
 
@@ -94,7 +94,7 @@ export function choosePhoto(title: string, onPicked: (photo: PickedPhoto) => voi
   }
 }
 
-// Full-screen photos; swipe sideways between them.
+// Full-screen photos; swipe sideways between them. Tap a photo or "Done" to close.
 export function PhotoViewer({
   photoIds,
   startIndex,
@@ -106,28 +106,48 @@ export function PhotoViewer({
   visible: boolean;
   onClose: () => void;
 }) {
-  const { width, height } = Dimensions.get('window');
   return (
-    <Modal visible={visible} animationType="fade" onRequestClose={onClose}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: '#000' }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'flex-end', padding: 16 }}>
-          <Pressable onPress={onClose} hitSlop={12}>
-            <Text style={{ color: '#fff', fontSize: 17, fontWeight: '600' }}>Done</Text>
-          </Pressable>
-        </View>
-        <FlatList
-          data={photoIds}
-          keyExtractor={(id) => id}
-          horizontal
-          pagingEnabled
-          initialScrollIndex={Math.min(startIndex, Math.max(photoIds.length - 1, 0))}
-          getItemLayout={(_, index) => ({ length: width, offset: width * index, index })}
-          showsHorizontalScrollIndicator={false}
-          renderItem={({ item }) => (
-            <PhotoImage photoId={item} contain style={{ width, height: height * 0.8, backgroundColor: '#000' }} />
-          )}
-        />
-      </SafeAreaView>
+    <Modal visible={visible} animationType="fade" presentationStyle="fullScreen" onRequestClose={onClose}>
+      {/* A Modal is a separate screen, so it needs its own safe-area measurements. Without
+          them the Done button sat under the status bar, where taps don't reach it. */}
+      <SafeAreaProvider>
+        <ViewerContent photoIds={photoIds} startIndex={startIndex} onClose={onClose} />
+      </SafeAreaProvider>
     </Modal>
+  );
+}
+
+function ViewerContent({ photoIds, startIndex, onClose }: { photoIds: string[]; startIndex: number; onClose: () => void }) {
+  const { width, height } = Dimensions.get('window');
+  const insets = useSafeAreaInsets();
+  const photoHeight = height - insets.top - insets.bottom - 72;
+  return (
+    <View style={{ flex: 1, backgroundColor: '#000', paddingTop: insets.top, paddingBottom: insets.bottom }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 16, paddingVertical: 12 }}>
+        <Pressable
+          onPress={onClose}
+          hitSlop={16}
+          accessibilityRole="button"
+          accessibilityLabel="Close photo"
+          style={{ backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 18, paddingHorizontal: 16, paddingVertical: 8 }}
+        >
+          <Text style={{ color: '#fff', fontSize: 17, fontWeight: '600' }}>Done</Text>
+        </Pressable>
+      </View>
+      <FlatList
+        data={photoIds}
+        keyExtractor={(id) => id}
+        horizontal
+        pagingEnabled
+        initialScrollIndex={Math.min(startIndex, Math.max(photoIds.length - 1, 0))}
+        getItemLayout={(_, index) => ({ length: width, offset: width * index, index })}
+        showsHorizontalScrollIndicator={false}
+        renderItem={({ item }) => (
+          <Pressable onPress={onClose} accessibilityLabel="Close photo">
+            <PhotoImage photoId={item} contain style={{ width, height: photoHeight, backgroundColor: '#000' }} />
+          </Pressable>
+        )}
+      />
+    </View>
   );
 }

@@ -69,7 +69,10 @@ export default function BinEditScreen({ route, navigation }: RootScreenProps<'Bi
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [id, householdId, ...values, now, now],
         );
-        navigation.replace('BinDetail', { binId: id });
+        // Close this sheet, then open the new bin as a normal screen. Replacing a sheet with a
+        // regular screen can leave the header's back button unresponsive on iOS.
+        navigation.goBack();
+        navigation.navigate('BinDetail', { binId: id });
       } else {
         await powersync.execute(
           `UPDATE bins SET name = ?, notes = ?, location_id = ?, weight = ?, fullness = ?, updated_at = ? WHERE id = ?`,

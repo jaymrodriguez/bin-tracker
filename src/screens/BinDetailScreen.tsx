@@ -53,6 +53,15 @@ export default function BinDetailScreen({ route, navigation }: RootScreenProps<'
   useLayoutEffect(() => {
     navigation.setOptions({
       title,
+      // Our own Back button: the system one sometimes stopped responding on this screen.
+      // Swiping from the left edge still goes back too.
+      headerBackVisible: false,
+      headerLeft: () => (
+        <LinkText
+          title="‹ Back"
+          onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Tabs'))}
+        />
+      ),
       headerRight: () => <LinkText title="Edit" onPress={() => navigation.navigate('BinEdit', { binId })} />,
     });
   }, [navigation, title, binId]);
